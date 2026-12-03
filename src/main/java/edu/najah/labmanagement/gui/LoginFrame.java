@@ -57,6 +57,7 @@ public class LoginFrame extends javax.swing.JFrame {
         btnSignIn = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Laboratory Management System");
         setBackground(new java.awt.Color(17, 24, 39));
         setPreferredSize(new java.awt.Dimension(900, 550));
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
@@ -192,6 +193,9 @@ public class LoginFrame extends javax.swing.JFrame {
         } else {
             lblStatus.setText("Ready (STAFF) — Scoped to assigned laboratories.");
         }
+        
+        new DashboardFrame(role).setVisible(true);
+        this.dispose();
     }
     
     /**
