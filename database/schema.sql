@@ -97,4 +97,19 @@ CREATE TABLE app_user (
         CHECK (role IN ('ADMIN', 'STAFF'))
 );
 
+-- 9. LabStaffAssignment
+CREATE TABLE lab_staff_assignment (
+    assignment_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    lab_id INTEGER NOT NULL,
+    CONSTRAINT fk_lab_staff_assignment_user
+        FOREIGN KEY (user_id) REFERENCES app_user(user_id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_lab_staff_assignment_lab
+        FOREIGN KEY (lab_id) REFERENCES laboratory(lab_id)
+        ON DELETE RESTRICT,
+    CONSTRAINT uq_lab_staff_assignment
+        UNIQUE (user_id, lab_id)
+);
+
 COMMIT;

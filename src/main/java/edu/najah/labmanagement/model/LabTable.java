@@ -1,4 +1,3 @@
-
 package edu.najah.labmanagement.model;
 
 public class LabTable {
@@ -25,7 +24,6 @@ public class LabTable {
         return tableId;
     }
 
-
     public String getTableNumber() {
         return tableNumber;
     }
@@ -36,9 +34,5 @@ public class LabTable {
 
     public int getLabId() {
         return labId;
-    }
-
-    public void setLabId(int labId) {
-        this.labId = labId;
     }
 }

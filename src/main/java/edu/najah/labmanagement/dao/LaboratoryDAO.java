@@ -123,4 +123,31 @@ public class LaboratoryDAO {
                 resultSet.getString("room_number")
         );
     }
+    
+    public List<Laboratory> getLaboratoriesByStaffId(int userId) throws SQLException {
+        String sql = """
+                SELECT l.*
+                FROM laboratory l
+                JOIN lab_staff_assignment a ON l.lab_id = a.lab_id
+                WHERE a.user_id = ?
+                ORDER BY l.lab_id
+                """;
+
+        List<Laboratory> laboratories = new ArrayList<>();
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, userId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    laboratories.add(mapResultSetToLaboratory(resultSet));
+                }
+            }
+        }
+
+        return laboratories;
+    }
+
 }

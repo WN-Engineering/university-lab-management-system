@@ -147,6 +147,74 @@ public class MaintenanceIssueDAO {
         }
     }
 
+public List<MaintenanceIssue> getMaintenanceIssuesByStaffId(int userId)
+        throws SQLException {
+
+    String sql = """
+            SELECT mi.*
+            FROM maintenance_issue mi
+            JOIN lab_table lt ON mi.table_id = lt.table_id
+            WHERE EXISTS (
+                SELECT 1
+                FROM lab_staff_assignment a
+                WHERE a.lab_id = lt.lab_id
+                AND a.user_id = ?
+            )
+            ORDER BY mi.reported_date DESC, mi.issue_id DESC
+            """;
+
+    List<MaintenanceIssue> issues = new ArrayList<>();
+
+    try (Connection connection = DatabaseConnection.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+
+        statement.setInt(1, userId);
+
+        try (ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                issues.add(mapResultSetToMaintenanceIssue(resultSet));
+            }
+        }
+    }
+
+    return issues;
+}
+
+public List<MaintenanceIssue> getUnresolvedMaintenanceIssuesByStaffId(
+        int userId
+) throws SQLException {
+
+    String sql = """
+            SELECT mi.*
+            FROM maintenance_issue mi
+            JOIN lab_table lt ON mi.table_id = lt.table_id
+            WHERE mi.is_resolved = FALSE
+            AND EXISTS (
+                SELECT 1
+                FROM lab_staff_assignment a
+                WHERE a.lab_id = lt.lab_id
+                AND a.user_id = ?
+            )
+            ORDER BY mi.reported_date DESC, mi.issue_id DESC
+            """;
+
+    List<MaintenanceIssue> issues = new ArrayList<>();
+
+    try (Connection connection = DatabaseConnection.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql)) {
+
+        statement.setInt(1, userId);
+
+        try (ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                issues.add(mapResultSetToMaintenanceIssue(resultSet));
+            }
+        }
+    }
+
+    return issues;
+}
+
     private MaintenanceIssue mapResultSetToMaintenanceIssue(ResultSet resultSet) throws SQLException {
         Integer itemId = resultSet.getObject("item_id", Integer.class);
 

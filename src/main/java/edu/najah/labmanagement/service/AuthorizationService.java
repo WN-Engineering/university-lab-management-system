@@ -2,8 +2,10 @@
 package edu.najah.labmanagement.service;
 
 import edu.najah.labmanagement.dao.LabStaffAssignmentDAO;
+import edu.najah.labmanagement.dao.LaboratoryDAO;
 import edu.najah.labmanagement.model.AppUser;
 import edu.najah.labmanagement.model.LabStaffAssignment;
+import edu.najah.labmanagement.model.Laboratory;
 import edu.najah.labmanagement.util.SessionManager;
 import java.sql.SQLException;
 import java.util.List;
@@ -11,9 +13,11 @@ import java.util.List;
 public class AuthorizationService {
 
     private final LabStaffAssignmentDAO labStaffAssignmentDAO;
+    private final LaboratoryDAO laboratoryDAO;
 
     public AuthorizationService() {
         this.labStaffAssignmentDAO = new LabStaffAssignmentDAO();
+        this.laboratoryDAO = new LaboratoryDAO();
     }
 
     public AppUser requireAuthenticatedUser() {
@@ -64,5 +68,19 @@ public class AuthorizationService {
                     "You do not have access to this laboratory."
             );
         }
+    }
+
+    public List<Laboratory> getAccessibleLaboratories() throws SQLException {
+        AppUser user = requireAuthenticatedUser();
+
+        if ("ADMIN".equals(user.getRole())) {
+            return laboratoryDAO.getAllLaboratories();
+        }
+
+        if (!"STAFF".equals(user.getRole())) {
+            throw new SecurityException("Invalid user role.");
+        }
+
+        return laboratoryDAO.getLaboratoriesByStaffId(user.getUserId());
     }
 }
