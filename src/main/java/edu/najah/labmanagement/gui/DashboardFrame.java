@@ -32,7 +32,10 @@ public class DashboardFrame extends javax.swing.JFrame {
     private ItemsPanel itemsPanel;
     private TableRequirementsPanel tableRequirementsPanel;
     private LabSessionsPanel labSessionsPanel;
+    private MaintenanceIssuesPanel maintenanceIssuesPanel;
+    private UsersPanel usersPanel;
     private InstructorsPanel instructorsPanel;
+    private StaffAssignmentPanel staffAssignmentPanel;
 
     public DashboardFrame() {
         initComponents();
@@ -267,16 +270,17 @@ public class DashboardFrame extends javax.swing.JFrame {
         labSessionsPanel = new LabSessionsPanel();
         dashboardContentPanel.add(labSessionsPanel, "LAB_SESSIONS");
 
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "Maintenance Issues module — ready for Phase 6 panel."), "MAINTENANCE");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "Users module — ADMIN only (Phase 7)."), "USERS");
+        maintenanceIssuesPanel = new MaintenanceIssuesPanel();
+        dashboardContentPanel.add(maintenanceIssuesPanel, "MAINTENANCE");
+        
+        usersPanel = new UsersPanel();
+        dashboardContentPanel.add(usersPanel, "USERS");
         
         instructorsPanel = new InstructorsPanel();
         dashboardContentPanel.add(instructorsPanel, "INSTRUCTORS");
         
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "Staff Assignment module — ADMIN only (Phase 7)."), "STAFF_ASSIGNMENT");
+        staffAssignmentPanel = new StaffAssignmentPanel();
+        dashboardContentPanel.add(staffAssignmentPanel, "STAFF_ASSIGNMENT");
     }
 
     private void applyRoleRules() {
@@ -523,12 +527,14 @@ public class DashboardFrame extends javax.swing.JFrame {
 
     private void btnMaintenanceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMaintenanceActionPerformed
         // TODO add your handling code here:
-        selectTab("MAINTENANCE", btnMaintenance, "WORKSPACE / MAINTENANCE", "Maintenance Issues");
+        selectTab("MAINTENANCE", btnMaintenance, "WORKSPACE / MAINTENANCE", "Maintenance");
+        maintenanceIssuesPanel.refreshData();
     }//GEN-LAST:event_btnMaintenanceActionPerformed
 
     private void btnUsersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUsersActionPerformed
         // TODO add your handling code here:
-        selectTab("USERS", btnUsers, "ADMINISTRATION / USERS", "Users");
+        selectTab("USERS", btnUsers, "WORKSPACE / USERS", "Users");
+        usersPanel.refreshData();
     }//GEN-LAST:event_btnUsersActionPerformed
 
     private void btnInstructorsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnInstructorsActionPerformed
@@ -546,7 +552,8 @@ public class DashboardFrame extends javax.swing.JFrame {
 
     private void btnStaffAssignmentActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnStaffAssignmentActionPerformed
         // TODO add your handling code here:
-        selectTab("STAFF_ASSIGNMENT", btnStaffAssignment, "ADMINISTRATION / ASSIGNMENTS", "Staff Assignment");
+        selectTab("STAFF_ASSIGNMENT", btnStaffAssignment, "WORKSPACE / STAFF ASSIGNMENT", "Staff Assignment");
+        staffAssignmentPanel.refreshData();
     }//GEN-LAST:event_btnStaffAssignmentActionPerformed
 
     /**
