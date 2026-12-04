@@ -16,9 +16,7 @@ public class DashboardFrame extends javax.swing.JFrame {
      * Creates new form DashboardFrame
      */
     private final java.awt.CardLayout cardLayout = new java.awt.CardLayout();
-    private String currentRole = "ADMIN";
-    private int currentUserId = 1;
-    private java.util.Set<Integer> assignedLabIds = new java.util.HashSet<>();
+    private edu.najah.labmanagement.model.AppUser currentUser;
 
     private javax.swing.JLabel breadcrumbLabel;
     private javax.swing.JLabel pageTitleLabel;
@@ -27,21 +25,28 @@ public class DashboardFrame extends javax.swing.JFrame {
     private javax.swing.JLabel lblStatSessions;
     private javax.swing.JLabel lblStatItems;
     private javax.swing.JLabel lblStatIssues;
+    private javax.swing.JLabel lblOverviewNote;
+    
+    private LaboratoriesPanel laboratoriesPanel;
+    private LabTablesPanel labTablesPanel;
+    private ItemsPanel itemsPanel;
+    private TableRequirementsPanel tableRequirementsPanel;
+    private LabSessionsPanel labSessionsPanel;
+    private MaintenanceIssuesPanel maintenanceIssuesPanel;
+    private UsersPanel usersPanel;
+    private InstructorsPanel instructorsPanel;
+    private StaffAssignmentPanel staffAssignmentPanel;
 
     public DashboardFrame() {
-        this("ADMIN", 1, java.util.Collections.emptySet());
-    }
-
-    public DashboardFrame(String role) {
-        this(role, 1, java.util.Collections.emptySet());
-    }
-
-    public DashboardFrame(String role, int userId, java.util.Set<Integer> assignedLabs) {
         initComponents();
-        this.currentRole = (role == null || role.isBlank()) ? "ADMIN" : role.toUpperCase();
-        this.currentUserId = userId;
-        if (assignedLabs != null) {
-            this.assignedLabIds = new java.util.HashSet<>(assignedLabs);
+
+        this.currentUser = edu.najah.labmanagement.util.SessionManager.getCurrentUser();
+        if (this.currentUser == null) {
+            java.awt.EventQueue.invokeLater(() -> {
+                new LoginFrame().setVisible(true);
+                dispose();
+            });
+            return;
         }
 
         setTitle("Laboratory Management System — Dashboard");
@@ -54,6 +59,11 @@ public class DashboardFrame extends javax.swing.JFrame {
         setupModulesContainer();
         applyRoleRules();
         selectTab("DASHBOARD", btnDashboard, "WORKSPACE / OVERVIEW", "Dashboard");
+        loadOverviewMetrics();
+    }
+    
+    private boolean isAdmin() {
+        return currentUser != null && "ADMIN".equalsIgnoreCase(currentUser.getRole());
     }
     
     private void styleSidebar() {
@@ -86,26 +96,14 @@ public class DashboardFrame extends javax.swing.JFrame {
         pageTitleLabel = new javax.swing.JLabel("Dashboard");
         pageTitleLabel.setFont(new java.awt.Font("Serif", java.awt.Font.BOLD, 26));
         pageTitleLabel.setForeground(new java.awt.Color(17, 24, 39));
-        topbarPanel.add(pageTitleLabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 34, 400, 34));
+        topbarPanel.add(pageTitleLabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 34, 420, 34));
 
-        javax.swing.JTextField txtQuickSearch = new javax.swing.JTextField();
-        txtQuickSearch.setBackground(new java.awt.Color(250, 249, 246));
-        txtQuickSearch.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
-        txtQuickSearch.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-            javax.swing.BorderFactory.createLineBorder(new java.awt.Color(214, 211, 201), 1),
-            javax.swing.BorderFactory.createEmptyBorder(0, 8, 0, 8)
-        ));
-        topbarPanel.add(txtQuickSearch, new org.netbeans.lib.awtextra.AbsoluteConstraints(730, 24, 180, 32));
-
-        javax.swing.JButton btnNotifications = new javax.swing.JButton("Alerts");
-        btnNotifications.setFocusPainted(false);
-        btnNotifications.setBackground(new java.awt.Color(250, 249, 246));
-        topbarPanel.add(btnNotifications, new org.netbeans.lib.awtextra.AbsoluteConstraints(918, 24, 48, 32));
-
-        javax.swing.JButton btnProfile = new javax.swing.JButton("Me");
-        btnProfile.setFocusPainted(false);
-        btnProfile.setBackground(new java.awt.Color(214, 184, 121));
-        topbarPanel.add(btnProfile, new org.netbeans.lib.awtextra.AbsoluteConstraints(972, 24, 34, 32));
+        javax.swing.JButton btnRefreshOverview = new javax.swing.JButton("Refresh");
+        btnRefreshOverview.setFocusPainted(false);
+        btnRefreshOverview.setBackground(new java.awt.Color(250, 249, 246));
+        btnRefreshOverview.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnRefreshOverview.addActionListener(e -> loadOverviewMetrics());
+        topbarPanel.add(btnRefreshOverview, new org.netbeans.lib.awtextra.AbsoluteConstraints(916, 24, 90, 32));
     }
 
     private javax.swing.JPanel makeCard(String title, String value, java.awt.Color accent, javax.swing.JLabel[] outLabel) {
@@ -147,14 +145,16 @@ public class DashboardFrame extends javax.swing.JFrame {
         javax.swing.JPanel overview = new javax.swing.JPanel(new org.netbeans.lib.awtextra.AbsoluteLayout());
         overview.setBackground(new java.awt.Color(233, 231, 225));
 
-        javax.swing.JLabel lblWelcome = new javax.swing.JLabel("Good afternoon");
+        String username = currentUser != null && currentUser.getUsername() != null
+                ? currentUser.getUsername() : "User";
+        javax.swing.JLabel lblWelcome = new javax.swing.JLabel("Welcome, " + username);
         lblWelcome.setFont(new java.awt.Font("Serif", java.awt.Font.BOLD, 22));
         lblWelcome.setForeground(new java.awt.Color(17, 24, 39));
-        overview.add(lblWelcome, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 12, 400, 28));
+        overview.add(lblWelcome, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 12, 450, 28));
 
-        String scopeText = "ADMIN".equals(currentRole)
-                ? "Here is an overview of all university laboratory operations"
-                : "Scoped view — showing operations for your assigned laboratories";
+        String scopeText = isAdmin()
+                ? "Administrator view — full access across all university laboratories."
+                : "Staff view — scoped to your assigned laboratories.";
         javax.swing.JLabel lblDesc = new javax.swing.JLabel(scopeText);
         lblDesc.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 13));
         lblDesc.setForeground(new java.awt.Color(52, 65, 85));
@@ -167,10 +167,10 @@ public class DashboardFrame extends javax.swing.JFrame {
 
         javax.swing.JPanel statsRow = new javax.swing.JPanel(new java.awt.GridLayout(1, 4, 16, 0));
         statsRow.setOpaque(false);
-        statsRow.add(makeCard("Laboratories", "0", new java.awt.Color(52, 65, 85), h1));
-        statsRow.add(makeCard("Lab Sessions", "0", new java.awt.Color(214, 184, 121), h2));
-        statsRow.add(makeCard("Inventory Items", "0", new java.awt.Color(17, 24, 39), h3));
-        statsRow.add(makeCard("Open Issues", "0", new java.awt.Color(180, 130, 50), h4));
+        statsRow.add(makeCard("Accessible Labs", "—", new java.awt.Color(52, 65, 85), h1));
+        statsRow.add(makeCard("Lab Sessions", "—", new java.awt.Color(214, 184, 121), h2));
+        statsRow.add(makeCard("Catalog Items", "—", new java.awt.Color(17, 24, 39), h3));
+        statsRow.add(makeCard("Unresolved Issues", "—", new java.awt.Color(180, 130, 50), h4));
 
         lblStatLabs = h1[0];
         lblStatSessions = h2[0];
@@ -179,14 +179,63 @@ public class DashboardFrame extends javax.swing.JFrame {
 
         overview.add(statsRow, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 76, 974, 128));
 
-        javax.swing.JPanel recentCard = makeCard("Recent Activity", "Ready", new java.awt.Color(214, 184, 121), null);
-        javax.swing.JLabel note = new javax.swing.JLabel("System initialized — RBAC & Service layer contracts active.");
-        note.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 13));
-        note.setForeground(new java.awt.Color(52, 65, 85));
-        recentCard.add(note, new org.netbeans.lib.awtextra.AbsoluteConstraints(18, 115, 750, 24));
+        javax.swing.JPanel recentCard = makeCard("System Status", "Active Session", new java.awt.Color(214, 184, 121), null);
+        lblOverviewNote = new javax.swing.JLabel("Loading summary from Backend services...");
+        lblOverviewNote.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 13));
+        lblOverviewNote.setForeground(new java.awt.Color(52, 65, 85));
+        recentCard.add(lblOverviewNote, new org.netbeans.lib.awtextra.AbsoluteConstraints(18, 115, 850, 24));
         overview.add(recentCard, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 224, 974, 440));
 
         return overview;
+    }
+    
+    private void loadOverviewMetrics() {
+        if (currentUser == null || lblOverviewNote == null) {
+            return;
+        }
+        lblOverviewNote.setText("Loading summary from Backend services...");
+
+        new javax.swing.SwingWorker<int[], Void>() {
+            private String errorMsg;
+
+            @Override
+            protected int[] doInBackground() {
+                try {
+                    int labsCount = new edu.najah.labmanagement.service.LaboratoryService().getAllLaboratories().size();
+                    int sessionsCount = new edu.najah.labmanagement.service.LabSessionService().getAllLabSessions().size();
+                    int itemsCount = new edu.najah.labmanagement.service.ItemService().getAllItems().size();
+                    int unresolvedCount = new edu.najah.labmanagement.service.MaintenanceIssueService()
+                            .getUnresolvedMaintenanceIssues().size();
+                    return new int[]{labsCount, sessionsCount, itemsCount, unresolvedCount};
+                } catch (java.sql.SQLException ex) {
+                    logger.log(java.util.logging.Level.SEVERE, "Failed to load overview metrics", ex);
+                    errorMsg = "Database error: " + ex.getMessage();
+                    return null;
+                } catch (SecurityException ex) {
+                    errorMsg = "Access error: " + ex.getMessage();
+                    return null;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int[] counts = get();
+                    if (counts != null) {
+                        lblStatLabs.setText(String.valueOf(counts[0]));
+                        lblStatSessions.setText(String.valueOf(counts[1]));
+                        lblStatItems.setText(String.valueOf(counts[2]));
+                        lblStatIssues.setText(String.valueOf(counts[3]));
+                        lblOverviewNote.setText("Synced with PostgreSQL via Service Layer.");
+                    } else {
+                        lblOverviewNote.setText(errorMsg != null ? errorMsg : "Unable to load summary.");
+                    }
+                } catch (Exception ex) {
+                    logger.log(java.util.logging.Level.SEVERE, "Unexpected error loading overview metrics", ex);
+                    lblOverviewNote.setText("Unexpected error loading summary.");
+                }
+            }
+        }.execute();
     }
 
     private javax.swing.JPanel buildModulePlaceholder(String contractNote) {
@@ -205,32 +254,45 @@ public class DashboardFrame extends javax.swing.JFrame {
         dashboardContentPanel.setLayout(cardLayout);
 
         dashboardContentPanel.add(buildOverviewPanel(), "DASHBOARD");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "ADMIN: full CRUD | STAFF: view & search assigned laboratories only."), "LABORATORIES");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "Immutable lab_id per table; update table_number only; ON DELETE RESTRICT."), "LAB_TABLES");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "Inventory catalog & stock tracking."), "ITEMS");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "UNIQUE(lab_id, item_id); lab_id immutable on update (update item_id & required_quantity)."), "REQUIREMENTS");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "ADMIN: full CRUD on all labs | STAFF: view/create/update in assigned labs only (no delete)."), "LAB_SESSIONS");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "Equipment & lab maintenance issue tracking."), "MAINTENANCE");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "ADMIN only: user accounts, passwords & roles."), "USERS");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "ADMIN: full CRUD | STAFF: read-only directory view."), "INSTRUCTORS");
-        dashboardContentPanel.add(buildModulePlaceholder(
-                "ADMIN only: Many-to-Many STAFF <-> Laboratory assignments (LabStaffAssignment)."), "STAFF_ASSIGNMENT");
+        
+        laboratoriesPanel = new LaboratoriesPanel();
+        dashboardContentPanel.add(laboratoriesPanel, "LABORATORIES");
+        
+        labTablesPanel = new LabTablesPanel();
+        dashboardContentPanel.add(labTablesPanel, "LAB_TABLES");
+        
+        itemsPanel = new ItemsPanel();
+        dashboardContentPanel.add(itemsPanel, "ITEMS");
+
+        tableRequirementsPanel = new TableRequirementsPanel();
+        dashboardContentPanel.add(tableRequirementsPanel, "REQUIREMENTS");
+
+        labSessionsPanel = new LabSessionsPanel();
+        dashboardContentPanel.add(labSessionsPanel, "LAB_SESSIONS");
+
+        maintenanceIssuesPanel = new MaintenanceIssuesPanel();
+        dashboardContentPanel.add(maintenanceIssuesPanel, "MAINTENANCE");
+        
+        usersPanel = new UsersPanel();
+        dashboardContentPanel.add(usersPanel, "USERS");
+        
+        instructorsPanel = new InstructorsPanel();
+        dashboardContentPanel.add(instructorsPanel, "INSTRUCTORS");
+        
+        staffAssignmentPanel = new StaffAssignmentPanel();
+        dashboardContentPanel.add(staffAssignmentPanel, "STAFF_ASSIGNMENT");
     }
 
     private void applyRoleRules() {
-        lblRoleInfo.setText("ROLE: " + currentRole);
-        boolean isAdmin = "ADMIN".equalsIgnoreCase(currentRole);
+        String roleText = (currentUser != null && currentUser.getRole() != null)
+                ? currentUser.getRole().toUpperCase() : "STAFF";
+        String userText = (currentUser != null && currentUser.getUsername() != null)
+                ? currentUser.getUsername() : "";
+        lblRoleInfo.setText(userText.isEmpty() ? "ROLE: " + roleText : userText + " (" + roleText + ")");
 
-        btnUsers.setVisible(isAdmin);
-        btnStaffAssignment.setVisible(isAdmin);
+        boolean admin = isAdmin();
+        btnUsers.setVisible(admin);
+        btnStaffAssignment.setVisible(admin);
         btnInstructors.setVisible(true);
         administrationLabel.setVisible(true);
     }
@@ -290,7 +352,6 @@ public class DashboardFrame extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Laboratory Management System");
         setBackground(new java.awt.Color(233, 231, 225));
-        setPreferredSize(new java.awt.Dimension(1280, 800));
 
         rootPanel.setBackground(new java.awt.Color(233, 231, 225));
         rootPanel.setLayout(new java.awt.BorderLayout());
@@ -331,36 +392,43 @@ public class DashboardFrame extends javax.swing.JFrame {
 
         btnDashboard.setBackground(new java.awt.Color(52, 65, 85));
         btnDashboard.setText("Dashboard");
+        btnDashboard.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnDashboard.addActionListener(this::btnDashboardActionPerformed);
         sidebarPanel.add(btnDashboard, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 110, 218, 38));
 
         btnLaboratories.setBackground(new java.awt.Color(17, 24, 39));
         btnLaboratories.setText("Laboratories");
+        btnLaboratories.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLaboratories.addActionListener(this::btnLaboratoriesActionPerformed);
         sidebarPanel.add(btnLaboratories, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 154, 218, 38));
 
         btnLabTables.setBackground(new java.awt.Color(17, 24, 39));
         btnLabTables.setText("Lab Tables");
+        btnLabTables.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLabTables.addActionListener(this::btnLabTablesActionPerformed);
         sidebarPanel.add(btnLabTables, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 198, 218, 38));
 
         btnItems.setBackground(new java.awt.Color(17, 24, 39));
         btnItems.setText("Items");
+        btnItems.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnItems.addActionListener(this::btnItemsActionPerformed);
         sidebarPanel.add(btnItems, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 242, 218, 38));
 
         btnRequirements.setBackground(new java.awt.Color(17, 24, 39));
         btnRequirements.setText("Requirements");
+        btnRequirements.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnRequirements.addActionListener(this::btnRequirementsActionPerformed);
         sidebarPanel.add(btnRequirements, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 286, 218, 38));
 
         btnLabSessions.setBackground(new java.awt.Color(17, 24, 39));
         btnLabSessions.setText("Lab Sessions");
+        btnLabSessions.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLabSessions.addActionListener(this::btnLabSessionsActionPerformed);
         sidebarPanel.add(btnLabSessions, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 330, 218, 38));
 
         btnMaintenance.setBackground(new java.awt.Color(17, 24, 39));
         btnMaintenance.setText("Maintenance");
+        btnMaintenance.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnMaintenance.addActionListener(this::btnMaintenanceActionPerformed);
         sidebarPanel.add(btnMaintenance, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 374, 218, 38));
 
@@ -371,11 +439,13 @@ public class DashboardFrame extends javax.swing.JFrame {
 
         btnUsers.setBackground(new java.awt.Color(17, 24, 39));
         btnUsers.setText("Users");
+        btnUsers.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnUsers.addActionListener(this::btnUsersActionPerformed);
         sidebarPanel.add(btnUsers, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 454, 218, 38));
 
         btnInstructors.setBackground(new java.awt.Color(17, 24, 39));
         btnInstructors.setText("Instructors");
+        btnInstructors.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnInstructors.addActionListener(this::btnInstructorsActionPerformed);
         sidebarPanel.add(btnInstructors, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 498, 218, 38));
 
@@ -388,11 +458,13 @@ public class DashboardFrame extends javax.swing.JFrame {
         btnLogout.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
         btnLogout.setForeground(new java.awt.Color(52, 65, 85));
         btnLogout.setText("Sign Out");
+        btnLogout.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLogout.addActionListener(this::btnLogoutActionPerformed);
         sidebarPanel.add(btnLogout, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 698, 218, 38));
 
         btnStaffAssignment.setBackground(new java.awt.Color(17, 24, 39));
         btnStaffAssignment.setText("Staff Assignment");
+        btnStaffAssignment.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnStaffAssignment.addActionListener(this::btnStaffAssignmentActionPerformed);
         sidebarPanel.add(btnStaffAssignment, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 542, 218, 38));
 
@@ -420,57 +492,68 @@ public class DashboardFrame extends javax.swing.JFrame {
     private void btnDashboardActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDashboardActionPerformed
         // TODO add your handling code here:
         selectTab("DASHBOARD", btnDashboard, "WORKSPACE / OVERVIEW", "Dashboard");
+        loadOverviewMetrics();
     }//GEN-LAST:event_btnDashboardActionPerformed
 
     private void btnLaboratoriesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLaboratoriesActionPerformed
         // TODO add your handling code here:
         selectTab("LABORATORIES", btnLaboratories, "WORKSPACE / LABORATORIES", "Laboratories");
+        laboratoriesPanel.refreshData();
     }//GEN-LAST:event_btnLaboratoriesActionPerformed
 
     private void btnLabTablesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLabTablesActionPerformed
         // TODO add your handling code here:
         selectTab("LAB_TABLES", btnLabTables, "WORKSPACE / LAB TABLES", "Lab Tables");
+        labTablesPanel.refreshData();
     }//GEN-LAST:event_btnLabTablesActionPerformed
 
     private void btnItemsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnItemsActionPerformed
         // TODO add your handling code here:
-        selectTab("ITEMS", btnItems, "WORKSPACE / INVENTORY", "Items");
+        selectTab("ITEMS", btnItems, "WORKSPACE / ITEMS", "Item Catalog");
+        itemsPanel.refreshData();
     }//GEN-LAST:event_btnItemsActionPerformed
 
     private void btnRequirementsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRequirementsActionPerformed
         // TODO add your handling code here:
         selectTab("REQUIREMENTS", btnRequirements, "WORKSPACE / REQUIREMENTS", "Table Requirements");
+        tableRequirementsPanel.refreshData();
     }//GEN-LAST:event_btnRequirementsActionPerformed
 
     private void btnLabSessionsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLabSessionsActionPerformed
         // TODO add your handling code here:
-        selectTab("LAB_SESSIONS", btnLabSessions, "WORKSPACE / SESSIONS", "Lab Sessions");
+        selectTab("LAB_SESSIONS", btnLabSessions, "WORKSPACE / LAB SESSIONS", "Lab Sessions");
+        labSessionsPanel.refreshData();
     }//GEN-LAST:event_btnLabSessionsActionPerformed
 
     private void btnMaintenanceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMaintenanceActionPerformed
         // TODO add your handling code here:
-        selectTab("MAINTENANCE", btnMaintenance, "WORKSPACE / MAINTENANCE", "Maintenance Issues");
+        selectTab("MAINTENANCE", btnMaintenance, "WORKSPACE / MAINTENANCE", "Maintenance");
+        maintenanceIssuesPanel.refreshData();
     }//GEN-LAST:event_btnMaintenanceActionPerformed
 
     private void btnUsersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUsersActionPerformed
         // TODO add your handling code here:
-        selectTab("USERS", btnUsers, "ADMINISTRATION / USERS", "Users");
+        selectTab("USERS", btnUsers, "WORKSPACE / USERS", "Users");
+        usersPanel.refreshData();
     }//GEN-LAST:event_btnUsersActionPerformed
 
     private void btnInstructorsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnInstructorsActionPerformed
         // TODO add your handling code here:
-        selectTab("INSTRUCTORS", btnInstructors, "ADMINISTRATION / INSTRUCTORS", "Instructors");
+        selectTab("INSTRUCTORS", btnInstructors, "WORKSPACE / INSTRUCTORS", "Instructors");
+        instructorsPanel.refreshData();
     }//GEN-LAST:event_btnInstructorsActionPerformed
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
         // TODO add your handling code here:
+        new edu.najah.labmanagement.service.AuthService().logout();
         new LoginFrame().setVisible(true);
         this.dispose();
     }//GEN-LAST:event_btnLogoutActionPerformed
 
     private void btnStaffAssignmentActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnStaffAssignmentActionPerformed
         // TODO add your handling code here:
-        selectTab("STAFF_ASSIGNMENT", btnStaffAssignment, "ADMINISTRATION / ASSIGNMENTS", "Staff Assignment");
+        selectTab("STAFF_ASSIGNMENT", btnStaffAssignment, "WORKSPACE / STAFF ASSIGNMENT", "Staff Assignment");
+        staffAssignmentPanel.refreshData();
     }//GEN-LAST:event_btnStaffAssignmentActionPerformed
 
     /**
