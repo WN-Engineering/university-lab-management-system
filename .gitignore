@@ -41,3 +41,5 @@ Thumbs.db
 
 # Local database credentials
 /src/main/resources/database.properties
+
+.env
