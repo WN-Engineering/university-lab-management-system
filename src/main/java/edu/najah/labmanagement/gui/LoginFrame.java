@@ -12,6 +12,9 @@ public class LoginFrame extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LoginFrame.class.getName());
 
+    private final edu.najah.labmanagement.service.AuthService authService =
+            new edu.najah.labmanagement.service.AuthService();
+    
     /**
      * Creates new form LoginFrame
      */
@@ -30,7 +33,7 @@ public class LoginFrame extends javax.swing.JFrame {
         btnSignIn.setContentAreaFilled(false);
         btnSignIn.setOpaque(true);
         btnSignIn.setBackground(new java.awt.Color(17, 24, 39));
-
+        
         getRootPane().setDefaultButton(btnSignIn);
     }
 
@@ -161,19 +164,60 @@ public class LoginFrame extends javax.swing.JFrame {
        String username = txtUsername.getText().trim();
         char[] passwordChars = txtPassword.getPassword();
         String password = new String(passwordChars);
+        java.util.Arrays.fill(passwordChars, '\0');
 
         lblStatus.setText("");
-        btnSignIn.setBackground(new java.awt.Color(17, 24, 39));
-
         if (username.isEmpty() || password.isEmpty()) {
             lblStatus.setForeground(new java.awt.Color(153, 27, 27));
             lblStatus.setText("Please enter both username and password.");
             return;
         }
 
-        onLoginSuccess("ADMIN");
+        btnSignIn.setEnabled(false);
+        btnSignIn.setBackground(new java.awt.Color(52, 65, 85));
+        lblStatus.setForeground(new java.awt.Color(52, 65, 85));
+        lblStatus.setText("Signing in...");
 
-        java.util.Arrays.fill(passwordChars, '\0');
+        new javax.swing.SwingWorker<edu.najah.labmanagement.model.AppUser, Void>() {
+            private String errorMessage;
+
+            @Override
+            protected edu.najah.labmanagement.model.AppUser doInBackground() {
+                try {
+                    return authService.login(username, password);
+                } catch (SecurityException | IllegalArgumentException ex) {
+                    errorMessage = ex.getMessage() != null && !ex.getMessage().isBlank()
+                            ? ex.getMessage()
+                            : "Invalid username or password.";
+                    return null;
+                } catch (java.sql.SQLException ex) {
+                    logger.log(java.util.logging.Level.SEVERE, "Database error during login", ex);
+                    errorMessage = "Database connection error. Please try again.";
+                    return null;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    edu.najah.labmanagement.model.AppUser user = get();
+                    if (user != null) {
+                        onLoginSuccess(user);
+                    } else {
+                        btnSignIn.setEnabled(true);
+                        btnSignIn.setBackground(new java.awt.Color(17, 24, 39));
+                        lblStatus.setForeground(new java.awt.Color(153, 27, 27));
+                        lblStatus.setText(errorMessage != null ? errorMessage : "Login failed.");
+                    }
+                } catch (Exception ex) {
+                    logger.log(java.util.logging.Level.SEVERE, "Unexpected login error", ex);
+                    btnSignIn.setEnabled(true);
+                    btnSignIn.setBackground(new java.awt.Color(17, 24, 39));
+                    lblStatus.setForeground(new java.awt.Color(153, 27, 27));
+                    lblStatus.setText("Unable to complete sign in.");
+                }
+            }
+        }.execute();
     }//GEN-LAST:event_btnSignInActionPerformed
 
     private void btnSignInMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_btnSignInMouseEntered
@@ -186,15 +230,16 @@ public class LoginFrame extends javax.swing.JFrame {
         btnSignIn.setBackground(new java.awt.Color(17, 24, 39));
     }//GEN-LAST:event_btnSignInMouseExited
 
-    private void onLoginSuccess(String role) {
+    private void onLoginSuccess(edu.najah.labmanagement.model.AppUser user) {
+        String role = user.getRole() != null ? user.getRole() : "STAFF";
         lblStatus.setForeground(new java.awt.Color(52, 65, 85));
         if ("ADMIN".equalsIgnoreCase(role)) {
-            lblStatus.setText("Ready (ADMIN) — Full access & Staff Lab Assignments.");
+            lblStatus.setText("Signed in as " + user.getUsername() + " (ADMIN).");
         } else {
-            lblStatus.setText("Ready (STAFF) — Scoped to assigned laboratories.");
+            lblStatus.setText("Signed in as " + user.getUsername() + " (STAFF).");
         }
-        
-        new DashboardFrame(role).setVisible(true);
+
+        new DashboardFrame().setVisible(true);
         this.dispose();
     }
     
