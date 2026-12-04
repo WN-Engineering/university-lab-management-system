@@ -1,3 +1,4 @@
+
 package edu.najah.labmanagement.config;
 
 import java.io.IOException;
@@ -33,11 +34,17 @@ public class DatabaseConnection {
     }
 
     public static Connection getConnection() throws SQLException {
-        String url = PROPERTIES.getProperty("db.url");
+        String url = System.getProperty(
+                "db.test.url",
+                PROPERTIES.getProperty("db.url")
+        );
+
         String username = PROPERTIES.getProperty("db.username");
         String password = PROPERTIES.getProperty("db.password");
 
-        if (url == null || username == null || password == null) {
+        if (url == null || url.isBlank()
+                || username == null || username.isBlank()
+                || password == null || password.isBlank()) {
             throw new IllegalStateException(
                     "Database configuration is incomplete."
             );
