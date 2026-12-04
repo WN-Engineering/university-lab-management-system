@@ -27,7 +27,8 @@ public class MaintenanceIssueService {
             String description
     ) throws SQLException {
 
-        authorizationService.requireAuthenticatedUser();
+        AppUser user = authorizationService.requireAuthenticatedUser();
+
         validateId(tableId);
         validateDescription(description);
 
@@ -42,7 +43,8 @@ public class MaintenanceIssueService {
         MaintenanceIssue issue = new MaintenanceIssue(
                 tableId,
                 itemId,
-                description.trim()
+                description.trim(),
+                user.getUserId()
         );
 
         return maintenanceIssueDAO.addMaintenanceIssue(issue);
@@ -110,7 +112,21 @@ public class MaintenanceIssueService {
     ) throws SQLException {
 
         validateDescription(description);
-        getAccessibleIssue(issueId);
+
+        AppUser user = authorizationService.requireAuthenticatedUser();
+
+        MaintenanceIssue issue = getAccessibleIssue(issueId);
+
+        if ("STAFF".equals(user.getRole())) {
+            if (issue.getReportedByUserId() == null
+                    || issue.getReportedByUserId() != user.getUserId()) {
+                throw new SecurityException(
+                        "You can only edit issues reported by you."
+                );
+            }
+        } else if (!"ADMIN".equals(user.getRole())) {
+            throw new SecurityException("Invalid user role.");
+        }
 
         if (!maintenanceIssueDAO.updateMaintenanceIssueDescription(
                 issueId,
@@ -127,6 +143,7 @@ public class MaintenanceIssueService {
     public boolean markMaintenanceIssueResolved(int issueId)
             throws SQLException {
 
+        authorizationService.requireAdmin();
         getAccessibleIssue(issueId);
 
         if (!maintenanceIssueDAO.markMaintenanceIssueResolved(issueId)) {
@@ -141,6 +158,7 @@ public class MaintenanceIssueService {
     public boolean reopenMaintenanceIssue(int issueId)
             throws SQLException {
 
+        authorizationService.requireAdmin();
         getAccessibleIssue(issueId);
 
         if (!maintenanceIssueDAO.reopenMaintenanceIssue(issueId)) {

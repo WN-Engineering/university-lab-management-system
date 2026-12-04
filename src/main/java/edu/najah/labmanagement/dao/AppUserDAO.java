@@ -114,18 +114,6 @@ public class AppUserDAO {
         }
     }
 
-    public boolean updateUserRole(int userId, String role) throws SQLException {
-        String sql = "UPDATE app_user SET role = ? WHERE user_id = ?";
-
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, role);
-            statement.setInt(2, userId);
-
-            return statement.executeUpdate() > 0;
-        }
-    }
 
     public boolean deleteUser(int userId) throws SQLException {
         String sql = "DELETE FROM app_user WHERE user_id = ?";

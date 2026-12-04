@@ -1,3 +1,4 @@
+
 package edu.najah.labmanagement.dao;
 
 import edu.najah.labmanagement.config.DatabaseConnection;
@@ -13,7 +14,11 @@ import java.util.List;
 public class MaintenanceIssueDAO {
 
     public int addMaintenanceIssue(MaintenanceIssue issue) throws SQLException {
-        String sql = "INSERT INTO maintenance_issue (table_id, item_id, description) VALUES (?, ?, ?)";
+        String sql = """
+                INSERT INTO maintenance_issue
+                (table_id, item_id, description, reported_by_user_id)
+                VALUES (?, ?, ?, ?)
+                """;
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(
@@ -28,6 +33,7 @@ public class MaintenanceIssueDAO {
             }
 
             statement.setString(3, issue.getDescription());
+            statement.setInt(4, issue.getReportedByUserId());
 
             statement.executeUpdate();
 
@@ -147,76 +153,80 @@ public class MaintenanceIssueDAO {
         }
     }
 
-public List<MaintenanceIssue> getMaintenanceIssuesByStaffId(int userId)
-        throws SQLException {
+    public List<MaintenanceIssue> getMaintenanceIssuesByStaffId(int userId)
+            throws SQLException {
 
-    String sql = """
-            SELECT mi.*
-            FROM maintenance_issue mi
-            JOIN lab_table lt ON mi.table_id = lt.table_id
-            WHERE EXISTS (
-                SELECT 1
-                FROM lab_staff_assignment a
-                WHERE a.lab_id = lt.lab_id
-                AND a.user_id = ?
-            )
-            ORDER BY mi.reported_date DESC, mi.issue_id DESC
-            """;
+        String sql = """
+                SELECT mi.*
+                FROM maintenance_issue mi
+                JOIN lab_table lt ON mi.table_id = lt.table_id
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM lab_staff_assignment a
+                    WHERE a.lab_id = lt.lab_id
+                    AND a.user_id = ?
+                )
+                ORDER BY mi.reported_date DESC, mi.issue_id DESC
+                """;
 
-    List<MaintenanceIssue> issues = new ArrayList<>();
+        List<MaintenanceIssue> issues = new ArrayList<>();
 
-    try (Connection connection = DatabaseConnection.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
-        statement.setInt(1, userId);
+            statement.setInt(1, userId);
 
-        try (ResultSet resultSet = statement.executeQuery()) {
-            while (resultSet.next()) {
-                issues.add(mapResultSetToMaintenanceIssue(resultSet));
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    issues.add(mapResultSetToMaintenanceIssue(resultSet));
+                }
             }
         }
+
+        return issues;
     }
 
-    return issues;
-}
+    public List<MaintenanceIssue> getUnresolvedMaintenanceIssuesByStaffId(
+            int userId
+    ) throws SQLException {
 
-public List<MaintenanceIssue> getUnresolvedMaintenanceIssuesByStaffId(
-        int userId
-) throws SQLException {
+        String sql = """
+                SELECT mi.*
+                FROM maintenance_issue mi
+                JOIN lab_table lt ON mi.table_id = lt.table_id
+                WHERE mi.is_resolved = FALSE
+                AND EXISTS (
+                    SELECT 1
+                    FROM lab_staff_assignment a
+                    WHERE a.lab_id = lt.lab_id
+                    AND a.user_id = ?
+                )
+                ORDER BY mi.reported_date DESC, mi.issue_id DESC
+                """;
 
-    String sql = """
-            SELECT mi.*
-            FROM maintenance_issue mi
-            JOIN lab_table lt ON mi.table_id = lt.table_id
-            WHERE mi.is_resolved = FALSE
-            AND EXISTS (
-                SELECT 1
-                FROM lab_staff_assignment a
-                WHERE a.lab_id = lt.lab_id
-                AND a.user_id = ?
-            )
-            ORDER BY mi.reported_date DESC, mi.issue_id DESC
-            """;
+        List<MaintenanceIssue> issues = new ArrayList<>();
 
-    List<MaintenanceIssue> issues = new ArrayList<>();
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
-    try (Connection connection = DatabaseConnection.getConnection();
-         PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
 
-        statement.setInt(1, userId);
-
-        try (ResultSet resultSet = statement.executeQuery()) {
-            while (resultSet.next()) {
-                issues.add(mapResultSetToMaintenanceIssue(resultSet));
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    issues.add(mapResultSetToMaintenanceIssue(resultSet));
+                }
             }
         }
+
+        return issues;
     }
 
-    return issues;
-}
+    private MaintenanceIssue mapResultSetToMaintenanceIssue(ResultSet resultSet)
+            throws SQLException {
 
-    private MaintenanceIssue mapResultSetToMaintenanceIssue(ResultSet resultSet) throws SQLException {
         Integer itemId = resultSet.getObject("item_id", Integer.class);
+        Integer reportedByUserId = resultSet.getObject(
+                "reported_by_user_id", Integer.class);
 
         return new MaintenanceIssue(
                 resultSet.getInt("issue_id"),
@@ -224,7 +234,8 @@ public List<MaintenanceIssue> getUnresolvedMaintenanceIssuesByStaffId(
                 itemId,
                 resultSet.getString("description"),
                 resultSet.getDate("reported_date").toLocalDate(),
-                resultSet.getBoolean("is_resolved")
+                resultSet.getBoolean("is_resolved"),
+                reportedByUserId
         );
     }
 }

@@ -1,14 +1,12 @@
 
 BEGIN;
 
--- 1. Laboratory
 CREATE TABLE laboratory (
     lab_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     room_number VARCHAR(30) NOT NULL
 );
 
--- 2. LabTable
 CREATE TABLE lab_table (
     table_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     table_number VARCHAR(30) NOT NULL,
@@ -20,7 +18,6 @@ CREATE TABLE lab_table (
         UNIQUE (lab_id, table_number)
 );
 
--- 3. Item
 CREATE TABLE item (
     item_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -28,7 +25,6 @@ CREATE TABLE item (
     unit VARCHAR(30) NOT NULL
 );
 
--- 4. TableRequirement
 CREATE TABLE table_requirement (
     requirement_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lab_id INTEGER NOT NULL,
@@ -46,13 +42,11 @@ CREATE TABLE table_requirement (
         CHECK (required_quantity > 0)
 );
 
--- 5. Instructor
 CREATE TABLE instructor (
     instructor_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL
 );
 
--- 6. LabSession
 CREATE TABLE lab_session (
     session_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lab_id INTEGER NOT NULL,
@@ -70,23 +64,6 @@ CREATE TABLE lab_session (
         CHECK (end_time > start_time)
 );
 
--- 7. MaintenanceIssue
-CREATE TABLE maintenance_issue (
-    issue_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    table_id INTEGER NOT NULL,
-    item_id INTEGER,
-    description TEXT NOT NULL,
-    reported_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    is_resolved BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT fk_issue_table
-        FOREIGN KEY (table_id) REFERENCES lab_table(table_id)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_issue_item
-        FOREIGN KEY (item_id) REFERENCES item(item_id)
-        ON DELETE RESTRICT
-);
-
--- 8. AppUser
 CREATE TABLE app_user (
     user_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
@@ -97,7 +74,29 @@ CREATE TABLE app_user (
         CHECK (role IN ('ADMIN', 'STAFF'))
 );
 
--- 9. LabStaffAssignment
+CREATE UNIQUE INDEX uq_single_admin
+ON app_user (role)
+WHERE role = 'ADMIN';
+
+CREATE TABLE maintenance_issue (
+    issue_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    table_id INTEGER NOT NULL,
+    item_id INTEGER,
+    description TEXT NOT NULL,
+    reported_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    is_resolved BOOLEAN NOT NULL DEFAULT FALSE,
+    reported_by_user_id INTEGER NOT NULL,
+    CONSTRAINT fk_issue_table
+        FOREIGN KEY (table_id) REFERENCES lab_table(table_id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_issue_item
+        FOREIGN KEY (item_id) REFERENCES item(item_id)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_issue_reporter
+        FOREIGN KEY (reported_by_user_id) REFERENCES app_user(user_id)
+        ON DELETE RESTRICT
+);
+
 CREATE TABLE lab_staff_assignment (
     assignment_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id INTEGER NOT NULL,

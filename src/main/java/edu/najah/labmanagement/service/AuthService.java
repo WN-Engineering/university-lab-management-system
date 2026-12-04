@@ -23,6 +23,8 @@ public class AuthService {
     public AppUser login(String username, String password)
             throws SQLException {
 
+        SessionManager.clearSession();
+
         validateUsername(username);
 
         if (password == null || password.isEmpty()) {
@@ -59,24 +61,22 @@ public class AuthService {
         SessionManager.clearSession();
     }
 
-    public int createUser(
+    public int createStaffUser(
             String username,
-            String password,
-            String role
+            String password
     ) throws SQLException {
 
         authorizationService.requireAdmin();
 
         validateUsername(username);
         validateNewPassword(password);
-        validateRole(role);
 
         String passwordHash = PasswordUtil.hashPassword(password);
 
         AppUser user = new AppUser(
                 username.trim(),
                 passwordHash,
-                role
+                "STAFF"
         );
 
         return appUserDAO.addUser(user);
@@ -186,30 +186,6 @@ public class AuthService {
         );
     }
 
-    public boolean updateUserRole(int userId, String role)
-            throws SQLException {
-
-        authorizationService.requireAdmin();
-        validateId(userId);
-        validateRole(role);
-
-        AppUser currentUser = SessionManager.getCurrentUser();
-
-        if (currentUser.getUserId() == userId) {
-            throw new IllegalArgumentException(
-                    "You cannot change your own role."
-            );
-        }
-
-        AppUser existingUser = appUserDAO.getUserById(userId);
-
-        if (existingUser == null) {
-            throw new IllegalArgumentException("User not found.");
-        }
-
-        return appUserDAO.updateUserRole(userId, role);
-    }
-
     private AppUser createSafeUser(AppUser user) {
 
         return new AppUser(
@@ -251,15 +227,6 @@ public class AuthService {
         if (passwordBytes > 72) {
             throw new IllegalArgumentException(
                     "Password cannot exceed 72 UTF-8 bytes."
-            );
-        }
-    }
-
-    private void validateRole(String role) {
-
-        if (!isValidRole(role)) {
-            throw new IllegalArgumentException(
-                    "Role must be ADMIN or STAFF."
             );
         }
     }
