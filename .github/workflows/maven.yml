@@ -1,0 +1,60 @@
+
+name: Java CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/project-1
+      - feature/project-2
+
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build and Verify
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: university_lab_management_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d university_lab_management_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+
+      - name: Configure database properties
+        run: |
+          mkdir -p src/main/resources
+          printf 'db.url=jdbc:postgresql://localhost:5433/university_lab_management\n' > src/main/resources/database.properties
+          printf 'db.username=postgres\n' >> src/main/resources/database.properties
+          printf 'db.password=postgres\n' >> src/main/resources/database.properties
+
+      - name: Initialize test database schema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          PGPASSWORD=postgres psql -h localhost -p 5433 -U postgres -d university_lab_management_test -f database/schema.sql
+
+      - name: Build with Maven
+        run: mvn --batch-mode --no-transfer-progress clean verify
