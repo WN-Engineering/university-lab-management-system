@@ -36,6 +36,8 @@ public class DashboardFrame extends javax.swing.JFrame {
     private UsersPanel usersPanel;
     private InstructorsPanel instructorsPanel;
     private StaffAssignmentPanel staffAssignmentPanel;
+    
+    private final edu.najah.labmanagement.service.AuthService authService = new edu.najah.labmanagement.service.AuthService();
 
     public DashboardFrame() {
         initComponents();
@@ -316,6 +318,131 @@ public class DashboardFrame extends javax.swing.JFrame {
             active.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 13));
         }
     }
+    
+    private void openChangePasswordDialog() {
+        edu.najah.labmanagement.model.AppUser currentUser =
+                edu.najah.labmanagement.util.SessionManager.getCurrentUser();
+        if (currentUser == null) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "No active session found. Please log in again.",
+                    "Session Error",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        java.awt.Color warmIvory = new java.awt.Color(233, 231, 225);
+        java.awt.Color offWhite = new java.awt.Color(250, 249, 246);
+        java.awt.Color midnightNavy = new java.awt.Color(17, 24, 39);
+        java.awt.Color slateBlue = new java.awt.Color(52, 65, 85);
+        java.awt.Color borderCol = new java.awt.Color(214, 211, 201);
+
+        javax.swing.JPasswordField txtCurrentPass = new javax.swing.JPasswordField(18);
+        javax.swing.JPasswordField txtNewPass = new javax.swing.JPasswordField(18);
+        javax.swing.JPasswordField txtConfirmPass = new javax.swing.JPasswordField(18);
+
+        javax.swing.JPasswordField[] fields = {txtCurrentPass, txtNewPass, txtConfirmPass};
+        for (javax.swing.JPasswordField pf : fields) {
+            pf.setBackground(offWhite);
+            pf.setForeground(midnightNavy);
+            pf.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 13));
+            pf.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                    javax.swing.BorderFactory.createLineBorder(borderCol, 1),
+                    javax.swing.BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        }
+
+        javax.swing.JPanel formPanel = new javax.swing.JPanel(new java.awt.GridLayout(3, 2, 10, 10));
+        formPanel.setBackground(warmIvory);
+        formPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 6, 12));
+
+        String[] labelsText = {"Current Password:", "New Password:", "Confirm New Password:"};
+        for (int i = 0; i < labelsText.length; i++) {
+            javax.swing.JLabel lbl = new javax.swing.JLabel(labelsText[i]);
+            lbl.setForeground(slateBlue);
+            lbl.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
+            formPanel.add(lbl);
+            formPanel.add(fields[i]);
+        }
+
+        int choice = javax.swing.JOptionPane.showConfirmDialog(
+                this,
+                formPanel,
+                "Change Password — " + currentUser.getUsername(),
+                javax.swing.JOptionPane.OK_CANCEL_OPTION,
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
+
+        if (choice != javax.swing.JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String currentPassword = new String(txtCurrentPass.getPassword());
+        String newPassword = new String(txtNewPass.getPassword());
+        String confirmPassword = new String(txtConfirmPass.getPassword());
+
+        if (currentPassword.isEmpty() || newPassword.isEmpty() || confirmPassword.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "All password fields are required.",
+                    "Validation Error",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (!newPassword.equals(confirmPassword)) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this,
+                    "New password and confirmation do not match.",
+                    "Validation Error",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        btnChangePassword.setEnabled(false);
+
+        new javax.swing.SwingWorker<Boolean, Void>() {
+            private String errorMsg;
+
+            @Override
+            protected Boolean doInBackground() {
+                try {
+                    return authService.changePassword(currentPassword, newPassword);
+                } catch (java.sql.SQLException ex) {
+                    errorMsg = "Database error: " + ex.getMessage();
+                    return null;
+                } catch (SecurityException | IllegalArgumentException ex) {
+                    errorMsg = ex.getMessage();
+                    return null;
+                }
+            }
+
+            @Override
+            protected void done() {
+                btnChangePassword.setEnabled(true);
+                try {
+                    Boolean changed = get();
+                    if (Boolean.TRUE.equals(changed)) {
+                        javax.swing.JOptionPane.showMessageDialog(
+                                DashboardFrame.this,
+                                "Password updated successfully.",
+                                "Success",
+                                javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                    } else {
+                        javax.swing.JOptionPane.showMessageDialog(
+                                DashboardFrame.this,
+                                errorMsg != null ? errorMsg : "Could not change password.",
+                                "Change Password Failed",
+                                javax.swing.JOptionPane.ERROR_MESSAGE);
+                    }
+                } catch (Exception ex) {
+                    javax.swing.JOptionPane.showMessageDialog(
+                            DashboardFrame.this,
+                            "Unexpected error while changing password.",
+                            "Error",
+                            javax.swing.JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -345,6 +472,8 @@ public class DashboardFrame extends javax.swing.JFrame {
         lblRoleInfo = new javax.swing.JLabel();
         btnLogout = new javax.swing.JButton();
         btnStaffAssignment = new javax.swing.JButton();
+        accountLabel = new javax.swing.JLabel();
+        btnChangePassword = new javax.swing.JButton();
         workspacePanel = new javax.swing.JPanel();
         topbarPanel = new javax.swing.JPanel();
         dashboardContentPanel = new javax.swing.JPanel();
@@ -450,9 +579,9 @@ public class DashboardFrame extends javax.swing.JFrame {
         sidebarPanel.add(btnInstructors, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 498, 218, 38));
 
         lblRoleInfo.setFont(new java.awt.Font("SansSerif", 1, 11)); // NOI18N
-        lblRoleInfo.setForeground(new java.awt.Color(214, 184, 121));
+        lblRoleInfo.setForeground(new java.awt.Color(121, 184, 214));
         lblRoleInfo.setText("ROLE: ADMIN");
-        sidebarPanel.add(lblRoleInfo, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 672, 210, 18));
+        sidebarPanel.add(lblRoleInfo, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 636, 210, 18));
 
         btnLogout.setBackground(new java.awt.Color(233, 231, 225));
         btnLogout.setFont(new java.awt.Font("SansSerif", 1, 13)); // NOI18N
@@ -467,6 +596,19 @@ public class DashboardFrame extends javax.swing.JFrame {
         btnStaffAssignment.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnStaffAssignment.addActionListener(this::btnStaffAssignmentActionPerformed);
         sidebarPanel.add(btnStaffAssignment, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 542, 218, 38));
+
+        accountLabel.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        accountLabel.setForeground(new java.awt.Color(214, 184, 121));
+        accountLabel.setText("ACCOUNT");
+        sidebarPanel.add(accountLabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 610, 210, 16));
+
+        btnChangePassword.setBackground(new java.awt.Color(55, 41, 31));
+        btnChangePassword.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
+        btnChangePassword.setForeground(new java.awt.Color(255, 249, 246));
+        btnChangePassword.setText("Change Password");
+        btnChangePassword.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnChangePassword.addActionListener(this::btnChangePasswordActionPerformed);
+        sidebarPanel.add(btnChangePassword, new org.netbeans.lib.awtextra.AbsoluteConstraints(16, 662, 218, 30));
 
         rootPanel.add(sidebarPanel, java.awt.BorderLayout.WEST);
 
@@ -556,6 +698,11 @@ public class DashboardFrame extends javax.swing.JFrame {
         staffAssignmentPanel.refreshData();
     }//GEN-LAST:event_btnStaffAssignmentActionPerformed
 
+    private void btnChangePasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnChangePasswordActionPerformed
+        // TODO add your handling code here:
+        openChangePasswordDialog();
+    }//GEN-LAST:event_btnChangePasswordActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -582,8 +729,10 @@ public class DashboardFrame extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JLabel accountLabel;
     private javax.swing.JLabel administrationLabel;
     private javax.swing.JPanel badgeBox;
+    private javax.swing.JButton btnChangePassword;
     private javax.swing.JButton btnDashboard;
     private javax.swing.JButton btnInstructors;
     private javax.swing.JButton btnItems;
