@@ -134,7 +134,10 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         tableModel = new javax.swing.table.DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return column == 5;
+                if (column != 5 || row < 0 || row >= currentRows.size()) {
+                    return false;
+                }
+                return hasAnyRowAction(currentRows.get(row));
             }
         };
 
@@ -363,6 +366,40 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         }.execute();
     }
     
+    private edu.najah.labmanagement.model.AppUser getCurrentUser() {
+        return edu.najah.labmanagement.util.SessionManager.getCurrentUser();
+    }
+    
+    private boolean isAdmin() {
+        edu.najah.labmanagement.model.AppUser user = getCurrentUser();
+        return user != null && "ADMIN".equalsIgnoreCase(user.getRole());
+    }
+
+    private boolean canEditIssue(edu.najah.labmanagement.model.MaintenanceIssue issue) {
+        if (issue == null) {
+            return false;
+        }
+        edu.najah.labmanagement.model.AppUser user = getCurrentUser();
+        if (user == null) {
+            return false;
+        }
+        if ("ADMIN".equalsIgnoreCase(user.getRole())) {
+            return true;
+        }
+        return "STAFF".equalsIgnoreCase(user.getRole())
+                && java.util.Objects.equals(
+                        issue.getReportedByUserId(),
+                        user.getUserId());
+    }
+
+    private boolean canToggleIssueStatus(edu.najah.labmanagement.model.MaintenanceIssue issue) {
+        return issue != null && isAdmin();
+    }
+
+    private boolean hasAnyRowAction(edu.najah.labmanagement.model.MaintenanceIssue issue) {
+        return canEditIssue(issue) || canToggleIssueStatus(issue);
+    }
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -583,6 +620,11 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         if (selected == null) {
             return;
         }
+        if (!canEditIssue(selected)) {
+            lblStatus.setForeground(new java.awt.Color(153, 27, 27));
+            lblStatus.setText("Status: You can only edit issues you reported.");
+            return;
+        }
 
         javax.swing.JTextArea txtDesc = new javax.swing.JTextArea(
                 selected.getDescription() != null ? selected.getDescription() : "", 4, 24);
@@ -676,6 +718,11 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         if (selected == null) {
             return;
         }
+        if (!canToggleIssueStatus(selected)) {
+            lblStatus.setForeground(new java.awt.Color(153, 27, 27));
+            lblStatus.setText("Status: Only ADMIN can resolve or reopen issues.");
+            return;
+        }
 
         boolean currentlyResolved = selected.isResolved();
         String actionLabel = currentlyResolved ? "reopen" : "mark as resolved";
@@ -765,12 +812,22 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
                 javax.swing.JTable table, Object value, boolean isSelected,
                 boolean hasFocus, int row, int column) {
             setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
-            if (row >= 0 && row < currentRows.size() && currentRows.get(row).isResolved()) {
-                btnToggleRow.setText("Reopen");
-                btnToggleRow.setBackground(new java.awt.Color(180, 83, 9));
-            } else {
-                btnToggleRow.setText("Resolve");
-                btnToggleRow.setBackground(new java.awt.Color(22, 101, 52));
+            btnEditRow.setVisible(false);
+            btnToggleRow.setVisible(false);
+
+            if (row >= 0 && row < currentRows.size()) {
+                edu.najah.labmanagement.model.MaintenanceIssue issue = currentRows.get(row);
+                btnEditRow.setVisible(canEditIssue(issue));
+                if (canToggleIssueStatus(issue)) {
+                    btnToggleRow.setVisible(true);
+                    if (issue.isResolved()) {
+                        btnToggleRow.setText("Reopen");
+                        btnToggleRow.setBackground(new java.awt.Color(180, 83, 9));
+                    } else {
+                        btnToggleRow.setText("Resolve");
+                        btnToggleRow.setBackground(new java.awt.Color(22, 101, 52));
+                    }
+                }
             }
             return this;
         }
@@ -780,14 +837,14 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
             implements javax.swing.table.TableCellEditor {
         private final javax.swing.JPanel panel = new javax.swing.JPanel(
                 new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 6, 4));
+        private final javax.swing.JButton btnEditRow = makeRowBtn(
+                "Edit", new java.awt.Color(52, 65, 85), new java.awt.Color(233, 231, 225));
         private final javax.swing.JButton btnToggleRow = makeRowBtn(
                 "Resolve", new java.awt.Color(22, 101, 52), java.awt.Color.WHITE);
         private int editingRow = -1;
 
         public ActionButtonsEditor() {
             panel.setOpaque(true);
-            javax.swing.JButton btnEditRow = makeRowBtn(
-                    "Edit", new java.awt.Color(52, 65, 85), new java.awt.Color(233, 231, 225));
 
             btnEditRow.addActionListener(e -> {
                 int r = editingRow;
@@ -812,14 +869,29 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         @Override
         public java.awt.Component getTableCellEditorComponent(
                 javax.swing.JTable table, Object value, boolean isSelected, int row, int column) {
+            if (row < 0 || row >= currentRows.size()) {
+                return null;
+            }
+            edu.najah.labmanagement.model.MaintenanceIssue issue = currentRows.get(row);
+            if (!hasAnyRowAction(issue)) {
+                return null;
+            }
+
             this.editingRow = row;
             panel.setBackground(table.getSelectionBackground());
-            if (row >= 0 && row < currentRows.size() && currentRows.get(row).isResolved()) {
-                btnToggleRow.setText("Reopen");
-                btnToggleRow.setBackground(new java.awt.Color(180, 83, 9));
+            btnEditRow.setVisible(canEditIssue(issue));
+
+            if (canToggleIssueStatus(issue)) {
+                btnToggleRow.setVisible(true);
+                if (issue.isResolved()) {
+                    btnToggleRow.setText("Reopen");
+                    btnToggleRow.setBackground(new java.awt.Color(180, 83, 9));
+                } else {
+                    btnToggleRow.setText("Resolve");
+                    btnToggleRow.setBackground(new java.awt.Color(22, 101, 52));
+                }
             } else {
-                btnToggleRow.setText("Resolve");
-                btnToggleRow.setBackground(new java.awt.Color(22, 101, 52));
+                btnToggleRow.setVisible(false);
             }
             return panel;
         }
