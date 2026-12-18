@@ -19,6 +19,9 @@ public class ItemsPanel extends javax.swing.JPanel {
 
     private final edu.najah.labmanagement.service.ItemService itemService =
             new edu.najah.labmanagement.service.ItemService();
+    
+    private final edu.najah.labmanagement.service.ReportService reportService =
+        new edu.najah.labmanagement.service.ReportService();
 
     private javax.swing.table.DefaultTableModel tableModel;
     private final java.util.List<edu.najah.labmanagement.model.Item> currentRows =
@@ -323,6 +326,7 @@ public class ItemsPanel extends javax.swing.JPanel {
         btnGenerateReport.setForeground(new java.awt.Color(250, 249, 246));
         btnGenerateReport.setText("Generate Report");
         btnGenerateReport.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnGenerateReport.addActionListener(this::btnGenerateReportActionPerformed);
         statusPanel.add(btnGenerateReport, new org.netbeans.lib.awtextra.AbsoluteConstraints(850, 4, 130, 30));
 
         add(statusPanel, java.awt.BorderLayout.SOUTH);
@@ -495,6 +499,99 @@ public class ItemsPanel extends javax.swing.JPanel {
         // TODO add your handling code here:
         loadItems(txtSearch.getText().trim());
     }//GEN-LAST:event_btnRefreshActionPerformed
+
+    private void btnGenerateReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateReportActionPerformed
+        // TODO add your handling code here:
+        javax.swing.JFileChooser fileChooser = new javax.swing.JFileChooser();
+
+    fileChooser.setDialogTitle("Save Items Report");
+    fileChooser.setSelectedFile(new java.io.File("ItemsReport.pdf"));
+    fileChooser.setFileFilter(
+            new javax.swing.filechooser.FileNameExtensionFilter(
+                    "PDF Files (*.pdf)", "pdf"));
+
+    int choice = fileChooser.showSaveDialog(this);
+
+    if (choice != javax.swing.JFileChooser.APPROVE_OPTION) {
+        return;
+    }
+
+    java.io.File selectedFile = fileChooser.getSelectedFile();
+    String outputPath = selectedFile.getAbsolutePath();
+
+    if (!outputPath.toLowerCase().endsWith(".pdf")) {
+        outputPath += ".pdf";
+        selectedFile = new java.io.File(outputPath);
+    }
+
+    if (selectedFile.exists()) {
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(
+                this,
+                "This file already exists. Do you want to replace it?",
+                "Confirm Overwrite",
+                javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.WARNING_MESSAGE);
+
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+    }
+
+    btnGenerateReport.setEnabled(false);
+    lblStatus.setText("Status: Generating items report...");
+
+    final String finalOutputPath = outputPath;
+
+    new javax.swing.SwingWorker<Void, Void>() {
+
+        @Override
+        protected Void doInBackground() throws Exception {
+            reportService.exportReportToPdf(
+                    "ItemsReport.jrxml",
+                    java.util.Collections.emptyMap(),
+                    finalOutputPath);
+
+            return null;
+        }
+
+        @Override
+        protected void done() {
+            btnGenerateReport.setEnabled(true);
+
+            try {
+                get();
+
+                lblStatus.setForeground(new java.awt.Color(22, 101, 52));
+                lblStatus.setText("Status: Items report generated successfully.");
+
+                javax.swing.JOptionPane.showMessageDialog(
+                        ItemsPanel.this,
+                        "Items report generated successfully!\n\nSaved to:\n"
+                                + finalOutputPath,
+                        "Report Generated",
+                        javax.swing.JOptionPane.INFORMATION_MESSAGE);
+
+            } catch (Exception ex) {
+                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+
+                logger.log(
+                        java.util.logging.Level.SEVERE,
+                        "Error generating items report",
+                        cause);
+
+                lblStatus.setForeground(new java.awt.Color(153, 27, 27));
+                lblStatus.setText("Status: Failed to generate items report.");
+
+                javax.swing.JOptionPane.showMessageDialog(
+                        ItemsPanel.this,
+                        "Could not generate the items report:\n"
+                                + cause.getMessage(),
+                        "Report Error",
+                        javax.swing.JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }.execute();
+    }//GEN-LAST:event_btnGenerateReportActionPerformed
 
     private void confirmAndDelete(edu.najah.labmanagement.model.Item selected) {
         if (selected == null || !isAdmin()) {
