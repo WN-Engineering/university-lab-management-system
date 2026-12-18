@@ -36,10 +36,9 @@ public class ReportService {
         this.authorizationService = new AuthorizationService();
     }
 
-    public void exportReportToPdf(
+    public JasperPrint generateReport(
             String reportFileName,
-            Map<String, Object> parameters,
-            String outputPath
+            Map<String, Object> parameters
     ) throws JRException, SQLException, IOException {
 
         if (!ALLOWED_REPORTS.contains(reportFileName)) {
@@ -86,18 +85,27 @@ public class ReportService {
             try (Connection connection =
                          DatabaseConnection.getConnection()) {
 
-                JasperPrint jasperPrint =
-                        JasperFillManager.fillReport(
-                                report,
-                                reportParameters,
-                                connection
-                        );
-
-                JasperExportManager.exportReportToPdfFile(
-                        jasperPrint,
-                        outputPath
+                return JasperFillManager.fillReport(
+                        report,
+                        reportParameters,
+                        connection
                 );
             }
         }
+    }
+
+    public void exportReportToPdf(
+            String reportFileName,
+            Map<String, Object> parameters,
+            String outputPath
+    ) throws JRException, SQLException, IOException {
+
+        JasperPrint jasperPrint =
+                generateReport(reportFileName, parameters);
+
+        JasperExportManager.exportReportToPdfFile(
+                jasperPrint,
+                outputPath
+        );
     }
 }

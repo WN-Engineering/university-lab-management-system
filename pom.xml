@@ -10,7 +10,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
-        <exec.mainClass>edu.najah.labmanagement.Main</exec.mainClass>
+        <exec.mainClass>edu.najah.labmanagement.gui.LoginFrame</exec.mainClass>
         <junit.version>5.12.2</junit.version>
     </properties>
 
