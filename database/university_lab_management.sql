@@ -113,7 +113,7 @@ CREATE TABLE lab_staff_assignment (
 
 COMMIT;
 BEGIN;
-
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- Laboratories
 INSERT INTO laboratory (name, room_number)
 SELECT v.name, v.room_number
@@ -316,4 +316,121 @@ WHERE NOT EXISTS (
       AND s.end_time = v.end_time
 );
 
+
+-- Demo STAFF accounts
+INSERT INTO app_user (username, password_hash, role)
+VALUES
+    ('demo_staff_ahmad', crypt('Staff123!', gen_salt('bf', 12)), 'STAFF'),
+    ('demo_staff_lina',  crypt('Staff123!', gen_salt('bf', 12)), 'STAFF'),
+    ('demo_staff_samer', crypt('Staff123!', gen_salt('bf', 12)), 'STAFF')
+ON CONFLICT (username) DO NOTHING;
+
+
+-- Assign STAFF users to laboratories
+INSERT INTO lab_staff_assignment (user_id, lab_id)
+SELECT u.user_id, l.lab_id
+FROM (VALUES
+    ('demo_staff_ahmad', 'Digital Systems Lab'),
+    ('demo_staff_ahmad', 'Microprocessors Lab'),
+    ('demo_staff_lina', 'Electronics Lab'),
+    ('demo_staff_lina', 'Circuits Lab'),
+    ('demo_staff_lina', 'Digital Systems Lab'),
+    ('demo_staff_samer', 'Networking Lab'),
+    ('demo_staff_samer', 'Architecture Lab')
+) AS v(username, lab_name)
+JOIN app_user u
+    ON u.username = v.username
+   AND u.role = 'STAFF'
+JOIN laboratory l
+    ON l.name = v.lab_name
+ON CONFLICT (user_id, lab_id) DO NOTHING;
+
+
+-- Demo maintenance issues
+WITH sample_issues (
+    lab_name,
+    table_number,
+    item_name,
+    description,
+    days_ago,
+    is_resolved,
+    reporter_username
+) AS (
+    VALUES
+    ('Digital Systems Lab', 'DS-01', 'Logic Gates IC',
+     'Some logic gate ICs produce incorrect output.', 20, FALSE, 'demo_staff_ahmad'),
+    ('Digital Systems Lab', 'DS-02', 'FPGA Development Board',
+     'FPGA board USB connection is damaged.', 15, TRUE, 'demo_staff_ahmad'),
+    ('Digital Systems Lab', 'DS-03', NULL,
+     'Power connection on the laboratory table is unstable.', 3, FALSE, 'demo_staff_ahmad'),
+
+    ('Microprocessors Lab', 'MP-01', 'Microprocessor Trainer Kit',
+     'Trainer kit does not execute uploaded programs.', 18, FALSE, 'demo_staff_ahmad'),
+    ('Microprocessors Lab', 'MP-02', 'LCD Module',
+     'LCD displays incomplete characters.', 10, TRUE, 'demo_staff_ahmad'),
+    ('Microprocessors Lab', 'MP-03', NULL,
+     'One of the table power outlets is not working.', 2, FALSE, 'demo_staff_ahmad'),
+
+    ('Electronics Lab', 'EL-01', 'Digital Oscilloscope',
+     'Oscilloscope display flickers during operation.', 16, FALSE, 'demo_staff_lina'),
+    ('Electronics Lab', 'EL-02', 'Soldering Station',
+     'Soldering station does not maintain stable temperature.', 11, TRUE, 'demo_staff_lina'),
+    ('Electronics Lab', 'EL-03', 'Function Generator',
+     'Function generator produces unstable output signals.', 4, FALSE, 'demo_staff_lina'),
+
+    ('Circuits Lab', 'CR-01', 'Breadboard',
+     'Several breadboard connection points are loose.', 14, FALSE, 'demo_staff_lina'),
+    ('Circuits Lab', 'CR-02', 'Digital Multimeter',
+     'Multimeter readings are inconsistent.', 8, TRUE, 'demo_staff_lina'),
+    ('Circuits Lab', 'CR-03', NULL,
+     'Laboratory table surface requires maintenance.', 1, FALSE, 'demo_staff_lina'),
+
+    ('Networking Lab', 'NW-01', 'Network Switch',
+     'Several network switch ports are not responding.', 19, FALSE, 'demo_staff_samer'),
+    ('Networking Lab', 'NW-02', 'Ethernet Cable',
+     'Ethernet cable connector is physically damaged.', 9, TRUE, 'demo_staff_samer'),
+    ('Networking Lab', 'NW-03', 'Network Router',
+     'Router restarts unexpectedly during operation.', 2, FALSE, 'demo_staff_samer'),
+
+    ('Architecture Lab', 'AR-01', 'Drawing Board',
+     'Drawing board surface is damaged.', 13, FALSE, 'demo_staff_samer'),
+    ('Architecture Lab', 'AR-02', 'Cutting Mat',
+     'Cutting mat surface is heavily worn.', 7, TRUE, 'demo_staff_samer'),
+    ('Architecture Lab', 'AR-03', NULL,
+     'Table drawer is broken and needs repair.', 1, FALSE, 'demo_staff_samer')
+)
+INSERT INTO maintenance_issue (
+    table_id,
+    item_id,
+    description,
+    reported_date,
+    is_resolved,
+    reported_by_user_id
+)
+SELECT
+    lt.table_id,
+    i.item_id,
+    s.description,
+    CURRENT_DATE - s.days_ago,
+    s.is_resolved,
+    u.user_id
+FROM sample_issues s
+JOIN laboratory l
+    ON l.name = s.lab_name
+JOIN lab_table lt
+    ON lt.lab_id = l.lab_id
+   AND lt.table_number = s.table_number
+LEFT JOIN item i
+    ON i.name = s.item_name
+JOIN app_user u
+    ON u.username = s.reporter_username
+   AND u.role = 'STAFF'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM maintenance_issue existing
+    WHERE existing.table_id = lt.table_id
+      AND existing.description = s.description
+);
+
 COMMIT;
+
