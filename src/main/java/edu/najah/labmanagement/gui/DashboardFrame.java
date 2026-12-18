@@ -20,6 +20,7 @@ public class DashboardFrame extends javax.swing.JFrame {
 
     private javax.swing.JLabel breadcrumbLabel;
     private javax.swing.JLabel pageTitleLabel;
+    private javax.swing.JButton btnRefreshOverview;
 
     private javax.swing.JLabel lblStatLabs;
     private javax.swing.JLabel lblStatSessions;
@@ -100,7 +101,7 @@ public class DashboardFrame extends javax.swing.JFrame {
         pageTitleLabel.setForeground(new java.awt.Color(17, 24, 39));
         topbarPanel.add(pageTitleLabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 34, 420, 34));
 
-        javax.swing.JButton btnRefreshOverview = new javax.swing.JButton("Refresh");
+        btnRefreshOverview = new javax.swing.JButton("Refresh");
         btnRefreshOverview.setFocusPainted(false);
         btnRefreshOverview.setBackground(new java.awt.Color(250, 249, 246));
         btnRefreshOverview.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
@@ -302,6 +303,7 @@ public class DashboardFrame extends javax.swing.JFrame {
     private void selectTab(String cardKey, javax.swing.JButton active, String crumb, String title) {
         breadcrumbLabel.setText(crumb);
         pageTitleLabel.setText(title);
+        btnRefreshOverview.setVisible("DASHBOARD".equals(cardKey));
         cardLayout.show(dashboardContentPanel, cardKey);
 
         javax.swing.JButton[] tabs = {

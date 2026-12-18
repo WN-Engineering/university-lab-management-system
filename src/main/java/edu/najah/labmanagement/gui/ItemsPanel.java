@@ -231,6 +231,7 @@ public class ItemsPanel extends javax.swing.JPanel {
         tblItems = new javax.swing.JTable();
         statusPanel = new javax.swing.JPanel();
         lblStatus = new javax.swing.JLabel();
+        btnGenerateReport = new javax.swing.JButton();
 
         setBackground(new java.awt.Color(233, 231, 225));
         setPreferredSize(new java.awt.Dimension(1030, 720));
@@ -315,7 +316,14 @@ public class ItemsPanel extends javax.swing.JPanel {
         lblStatus.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
         lblStatus.setForeground(new java.awt.Color(52, 65, 85));
         lblStatus.setText("Status: Ready");
-        statusPanel.add(lblStatus, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 9, 960, 20));
+        statusPanel.add(lblStatus, new org.netbeans.lib.awtextra.AbsoluteConstraints(32, 9, 810, 20));
+
+        btnGenerateReport.setBackground(new java.awt.Color(52, 65, 85));
+        btnGenerateReport.setFont(new java.awt.Font("Segoe UI", 1, 11)); // NOI18N
+        btnGenerateReport.setForeground(new java.awt.Color(250, 249, 246));
+        btnGenerateReport.setText("Generate Report");
+        btnGenerateReport.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        statusPanel.add(btnGenerateReport, new org.netbeans.lib.awtextra.AbsoluteConstraints(850, 4, 130, 30));
 
         add(statusPanel, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
@@ -628,6 +636,7 @@ public class ItemsPanel extends javax.swing.JPanel {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAdd;
     private javax.swing.JButton btnClear;
+    private javax.swing.JButton btnGenerateReport;
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnSearch;
     private javax.swing.JLabel lblStatus;
