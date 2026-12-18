@@ -19,13 +19,17 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
 
     private final edu.najah.labmanagement.service.MaintenanceIssueService issueService =
             new edu.najah.labmanagement.service.MaintenanceIssueService();
+    
+    private final edu.najah.labmanagement.service.ReportService reportService =
+        new edu.najah.labmanagement.service.ReportService();
+    
     private final edu.najah.labmanagement.service.LabTableService labTableService =
             new edu.najah.labmanagement.service.LabTableService();
     private final edu.najah.labmanagement.service.LaboratoryService laboratoryService =
             new edu.najah.labmanagement.service.LaboratoryService();
     private final edu.najah.labmanagement.service.ItemService itemService =
             new edu.najah.labmanagement.service.ItemService();
-
+    
     private javax.swing.table.DefaultTableModel tableModel;
     private final java.util.List<edu.najah.labmanagement.model.MaintenanceIssue> currentRows =
             new java.util.ArrayList<>();
@@ -510,6 +514,7 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         btnGenerateReport.setForeground(new java.awt.Color(250, 249, 246));
         btnGenerateReport.setText("Generate Report");
         btnGenerateReport.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnGenerateReport.addActionListener(this::btnGenerateReportActionPerformed);
         statusPanel.add(btnGenerateReport, new org.netbeans.lib.awtextra.AbsoluteConstraints(850, 4, 130, 30));
 
         add(statusPanel, java.awt.BorderLayout.SOUTH);
@@ -721,6 +726,99 @@ public class MaintenanceIssuesPanel extends javax.swing.JPanel {
         }
         loadIssues();
     }//GEN-LAST:event_cmbLabTableActionPerformed
+
+    private void btnGenerateReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGenerateReportActionPerformed
+        // TODO add your handling code here:
+        javax.swing.JFileChooser fileChooser = new javax.swing.JFileChooser();
+
+    fileChooser.setDialogTitle("Save Maintenance Issues Report");
+    fileChooser.setSelectedFile(new java.io.File("MaintenanceIssuesReport.pdf"));
+    fileChooser.setFileFilter(
+            new javax.swing.filechooser.FileNameExtensionFilter(
+                    "PDF Files (*.pdf)", "pdf"));
+
+    int choice = fileChooser.showSaveDialog(this);
+
+    if (choice != javax.swing.JFileChooser.APPROVE_OPTION) {
+        return;
+    }
+
+    java.io.File selectedFile = fileChooser.getSelectedFile();
+    String outputPath = selectedFile.getAbsolutePath();
+
+    if (!outputPath.toLowerCase().endsWith(".pdf")) {
+        outputPath += ".pdf";
+        selectedFile = new java.io.File(outputPath);
+    }
+
+    if (selectedFile.exists()) {
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(
+                this,
+                "This file already exists. Do you want to replace it?",
+                "Confirm Overwrite",
+                javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.WARNING_MESSAGE);
+
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+    }
+
+    btnGenerateReport.setEnabled(false);
+    lblStatus.setText("Status: Generating maintenance issues report...");
+
+    final String finalOutputPath = outputPath;
+
+    new javax.swing.SwingWorker<Void, Void>() {
+
+        @Override
+        protected Void doInBackground() throws Exception {
+            reportService.exportReportToPdf(
+                    "MaintenanceIssuesReport.jrxml",
+                    java.util.Collections.emptyMap(),
+                    finalOutputPath);
+
+            return null;
+        }
+
+        @Override
+        protected void done() {
+            btnGenerateReport.setEnabled(true);
+
+            try {
+                get();
+
+                lblStatus.setForeground(new java.awt.Color(22, 101, 52));
+                lblStatus.setText("Status: Maintenance report generated successfully.");
+
+                javax.swing.JOptionPane.showMessageDialog(
+                        MaintenanceIssuesPanel.this,
+                        "Maintenance report generated successfully!\n\nSaved to:\n"
+                                + finalOutputPath,
+                        "Report Generated",
+                        javax.swing.JOptionPane.INFORMATION_MESSAGE);
+
+            } catch (Exception ex) {
+                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+
+                logger.log(
+                        java.util.logging.Level.SEVERE,
+                        "Error generating maintenance report",
+                        cause);
+
+                lblStatus.setForeground(new java.awt.Color(153, 27, 27));
+                lblStatus.setText("Status: Failed to generate maintenance report.");
+
+                javax.swing.JOptionPane.showMessageDialog(
+                        MaintenanceIssuesPanel.this,
+                        "Could not generate the maintenance report:\n"
+                                + cause.getMessage(),
+                        "Report Error",
+                        javax.swing.JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }.execute();
+    }//GEN-LAST:event_btnGenerateReportActionPerformed
 
     private void toggleIssueStatus(edu.najah.labmanagement.model.MaintenanceIssue selected) {
         if (selected == null) {
