@@ -2,7 +2,9 @@
 package edu.najah.labmanagement.report;
 
 import edu.najah.labmanagement.dao.AppUserDAO;
+import edu.najah.labmanagement.dao.LaboratoryDAO;
 import edu.najah.labmanagement.model.AppUser;
+import edu.najah.labmanagement.model.Laboratory;
 import edu.najah.labmanagement.service.ReportService;
 import edu.najah.labmanagement.util.SessionManager;
 
@@ -15,13 +17,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportServiceTest {
 
     private ReportService reportService;
+
     private final AppUserDAO userDAO = new AppUserDAO();
+    private final LaboratoryDAO laboratoryDAO = new LaboratoryDAO();
 
     private int createdUserId = -1;
+    private int createdLabId = -1;
 
     @BeforeEach
     void setUp() {
@@ -35,6 +41,10 @@ class ReportServiceTest {
 
         if (createdUserId > 0) {
             userDAO.deleteUser(createdUserId);
+        }
+
+        if (createdLabId > 0) {
+            laboratoryDAO.deleteLaboratory(createdLabId);
         }
     }
 
@@ -94,43 +104,49 @@ class ReportServiceTest {
         );
     }
 
+    @Test
+    void adminShouldGenerateAllThreeReports() throws Exception {
 
-
-@Test
-void adminShouldGenerateAllThreeReports() throws Exception {
-
-    SessionManager.setCurrentUser(
-            new AppUser(0, "test_admin", null, "ADMIN", null)
-    );
-
-    ReportService service = new ReportService();
-
-    String[] reports = {
-        "LaboratoryReport.jrxml",
-        "ItemsReport.jrxml",
-        "MaintenanceIssuesReport.jrxml"
-    };
-
-    for (String report : reports) {
-        java.nio.file.Path output = java.nio.file.Files.createTempFile(
-                "report-test-",
-                ".pdf"
+        createdLabId = laboratoryDAO.addLaboratory(
+                new Laboratory(
+                        "Report Test Lab",
+                        "11B1101"
+                )
         );
 
-        try {
-            service.exportReportToPdf(
-                    report,
-                    Map.of(),
-                    output.toString()
-            );
+        SessionManager.setCurrentUser(
+                new AppUser(0, "test_admin", null, "ADMIN", null)
+        );
 
-            org.junit.jupiter.api.Assertions.assertTrue(
-                    java.nio.file.Files.size(output) > 0,
-                    report + " should generate a non-empty PDF."
-            );
-        } finally {
-            java.nio.file.Files.deleteIfExists(output);
+        String[] reports = {
+            "LaboratoryReport.jrxml",
+            "ItemsReport.jrxml",
+            "MaintenanceIssuesReport.jrxml"
+        };
+
+        for (String report : reports) {
+
+            java.nio.file.Path output =
+                    java.nio.file.Files.createTempFile(
+                            "report-test-",
+                            ".pdf"
+                    );
+
+            try {
+                reportService.exportReportToPdf(
+                        report,
+                        Map.of(),
+                        output.toString()
+                );
+
+                assertTrue(
+                        java.nio.file.Files.size(output) > 0,
+                        report + " should generate a non-empty PDF."
+                );
+
+            } finally {
+                java.nio.file.Files.deleteIfExists(output);
+            }
         }
     }
-}
 }
