@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Created with Jaspersoft Studio version 6.21.5.final using JasperReports Library version 6.21.5-74d586df47b25dbd05bd0957999819196e59934a  -->
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="MaintenanceIssuesReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" isSummaryNewPage="true" uuid="aab514f0-8805-4190-92ee-61b887c14f5f">
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="MaintenanceIssuesReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="aab514f0-8805-4190-92ee-61b887c14f5f">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="One Empty Record"/>
+	<parameter name="accessibleLabIds" class="java.util.Collection"/>
 	<queryString>
 		<![CDATA[SELECT
     mi.issue_id,
@@ -13,6 +14,7 @@
 FROM maintenance_issue mi
 JOIN lab_table lt ON mi.table_id = lt.table_id
 JOIN laboratory l ON lt.lab_id = l.lab_id
+WHERE $X{IN, lt.lab_id, accessibleLabIds}
 ORDER BY mi.reported_date DESC, mi.issue_id DESC]]>
 	</queryString>
 	<field name="issue_id" class="java.lang.Integer"/>
@@ -21,9 +23,6 @@ ORDER BY mi.reported_date DESC, mi.issue_id DESC]]>
 	<field name="is_resolved" class="java.lang.Boolean"/>
 	<field name="laboratory_name" class="java.lang.String"/>
 	<field name="table_number" class="java.lang.String"/>
-	<background>
-		<band splitType="Stretch"/>
-	</background>
 	<title>
 		<band height="110" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -263,7 +262,7 @@ ORDER BY mi.reported_date DESC, mi.issue_id DESC]]>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{table_number}]]></textFieldExpression>
 			</textField>
-			<textField>
+			<textField textAdjust="StretchHeight">
 				<reportElement x="238" y="5" width="129" height="25" forecolor="#263449" uuid="97a49adf-d5f0-406e-b5a8-e732032f24f8">
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
